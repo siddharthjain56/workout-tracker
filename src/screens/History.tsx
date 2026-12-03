@@ -4,6 +4,7 @@ import { format, parseISO } from 'date-fns'
 import { db } from '../lib/db'
 import { go } from '../lib/hooks'
 import { typeOfTemplate } from '../lib/schedule'
+import { setVolume } from '../lib/format'
 import { Card, Header, TypeBadge } from '../components/ui'
 
 export default function History() {
@@ -16,7 +17,7 @@ export default function History() {
       if (s.deleted) continue
       const c = m.get(s.sessionId) ?? { sets: 0, volume: 0 }
       c.sets++
-      c.volume += (s.reps ?? 0) * (s.weightKg ?? 0)
+      c.volume += setVolume(s)
       m.set(s.sessionId, c)
     }
     return m

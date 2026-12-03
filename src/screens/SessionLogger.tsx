@@ -3,7 +3,8 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { format, parseISO } from 'date-fns'
 import { db, save, type SetEntry } from '../lib/db'
 import { go } from '../lib/hooks'
-import { addExerciseToSession, addSet, createExercise, deleteSession, deleteSet, finishSession, previousSets, saveRemark, updateSet } from '../lib/actions'
+import { addDrop, addExerciseToSession, addSet, createExercise, deleteDrop, deleteSession, deleteSet, finishSession, previousSets, saveRemark, updateDrop, updateSet } from '../lib/actions'
+import { fmtSet } from '../lib/format'
 import { Button, Card, Header, NumField, RemarkBox, Sheet } from '../components/ui'
 
 export default function SessionLogger({ id }: { id?: string }) {
@@ -105,7 +106,7 @@ function ExerciseBlock({ index, sessionId, exerciseId }: { index: number; sessio
       </div>
       {prev ? (
         <p className="mb-3 text-xs text-neutral-500">
-          Last ({format(parseISO(prev.session.date), 'd MMM')}): {prev.sets.map((s) => `${s.reps ?? '–'}×${s.weightKg ?? '–'}`).join(', ')} kg
+          Last ({format(parseISO(prev.session.date), 'd MMM')}): {prev.sets.map(fmtSet).join(', ')} kg
         </p>
       ) : (
         <p className="mb-3 text-xs text-neutral-600">No previous data</p>
@@ -126,9 +127,19 @@ function ExerciseBlock({ index, sessionId, exerciseId }: { index: number; sessio
         ))}
       </div>
 
-      <Button variant="outline" className="mt-3 w-full" onClick={() => addSet(sessionId, exerciseId, prev?.sets[sets.length])}>
-        + Add set
-      </Button>
+      <div className="mt-3 grid grid-cols-[1fr_auto] gap-2">
+        <Button variant="outline" onClick={() => addSet(sessionId, exerciseId, prev?.sets[sets.length])}>
+          + Add set
+        </Button>
+        <Button
+          variant="outline"
+          disabled={sets.length === 0}
+          title="Add a drop to the last set"
+          onClick={() => addDrop(sessionId, exerciseId, prev?.sets)}
+        >
+          ↘ Drop set
+        </Button>
+      </div>
 
       <div className="mt-3">
         <RemarkBox value={remark && !remark.deleted ? remark.text : ''} onSave={(t) => saveRemark(sessionId, exerciseId, t)} placeholder="Remark (form, pain, machine setting…)" />
@@ -139,14 +150,30 @@ function ExerciseBlock({ index, sessionId, exerciseId }: { index: number; sessio
 
 function SetRow({ set, prev }: { set: SetEntry; prev?: SetEntry }) {
   return (
-    <div className="grid grid-cols-[2rem_1fr_1fr_4.5rem_2rem] items-center gap-2">
-      <span className="text-center text-sm text-neutral-400">{set.setNumber}</span>
-      <NumField value={set.reps} placeholder={prev?.reps?.toString() ?? 'reps'} onChange={(n) => updateSet(set.id, { reps: n == null ? null : Math.round(n) })} />
-      <NumField value={set.weightKg} placeholder={prev?.weightKg?.toString() ?? 'kg'} onChange={(n) => updateSet(set.id, { weightKg: n })} />
-      <span className="text-center text-xs tabular-nums text-neutral-600">{prev ? `${prev.reps ?? '–'}×${prev.weightKg ?? '–'}` : ''}</span>
-      <button onClick={() => deleteSet(set.id)} className="text-lg text-neutral-600 hover:text-red-400" aria-label="Delete set">
-        ×
-      </button>
+    <div className="space-y-1.5">
+      <div className="grid grid-cols-[2rem_1fr_1fr_4.5rem_2rem] items-center gap-2">
+        <span className="text-center text-sm text-neutral-400">{set.setNumber}</span>
+        <NumField value={set.reps} placeholder={prev?.reps?.toString() ?? 'reps'} onChange={(n) => updateSet(set.id, { reps: n == null ? null : Math.round(n) })} />
+        <NumField value={set.weightKg} placeholder={prev?.weightKg?.toString() ?? 'kg'} onChange={(n) => updateSet(set.id, { weightKg: n })} />
+        <span className="text-center text-xs tabular-nums text-neutral-600">{prev ? `${prev.reps ?? '–'}×${prev.weightKg ?? '–'}` : ''}</span>
+        <button onClick={() => deleteSet(set.id)} className="text-lg text-neutral-600 hover:text-red-400" aria-label="Delete set">
+          ×
+        </button>
+      </div>
+      {(set.drops ?? []).map((d, i) => {
+        const pd = prev?.drops?.[i]
+        return (
+          <div key={d.id} className="grid grid-cols-[2rem_1fr_1fr_4.5rem_2rem] items-center gap-2">
+            <span className="text-center text-xs font-semibold text-orange-400" title="Drop set">↘D{i + 1}</span>
+            <NumField value={d.reps} placeholder={pd?.reps?.toString() ?? 'reps'} onChange={(n) => updateDrop(set.id, d.id, { reps: n == null ? null : Math.round(n) })} />
+            <NumField value={d.weightKg} placeholder={pd?.weightKg?.toString() ?? 'kg'} onChange={(n) => updateDrop(set.id, d.id, { weightKg: n })} />
+            <span className="text-center text-xs tabular-nums text-neutral-600">{pd ? `${pd.reps ?? '–'}×${pd.weightKg ?? '–'}` : ''}</span>
+            <button onClick={() => deleteDrop(set.id, d.id)} className="text-lg text-neutral-600 hover:text-red-400" aria-label="Delete drop">
+              ×
+            </button>
+          </div>
+        )
+      })}
     </div>
   )
 }

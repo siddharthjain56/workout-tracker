@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { format, parseISO } from 'date-fns'
 import { db, type Session } from '../lib/db'
 import { go } from '../lib/hooks'
+import { fmtSet, setVolume } from '../lib/format'
 import { Card, Header, LineChart } from '../components/ui'
 
 export default function ExerciseProgress({ exerciseId }: { exerciseId: string }) {
@@ -17,7 +18,7 @@ export default function ExerciseProgress({ exerciseId }: { exerciseId: string })
           session: s,
           sets: ss,
           top: Math.max(0, ...ss.map((x) => x.weightKg ?? 0)),
-          volume: ss.reduce((v, x) => v + (x.reps ?? 0) * (x.weightKg ?? 0), 0),
+          volume: ss.reduce((v, x) => v + setVolume(x), 0),
         }
       })
   }, [exerciseId])
@@ -48,7 +49,7 @@ export default function ExerciseProgress({ exerciseId }: { exerciseId: string })
               <span className="font-semibold">{format(parseISO(r.session.date), 'EEE d MMM yyyy')}</span>
               <span className="text-neutral-500">top {r.top} kg</span>
             </div>
-            <p className="mt-1 text-sm tabular-nums text-neutral-300">{r.sets.map((s) => `${s.reps ?? '–'}×${s.weightKg ?? '–'}`).join('  ·  ')}</p>
+            <p className="mt-1 text-sm tabular-nums text-neutral-300">{r.sets.map(fmtSet).join('  ·  ')}</p>
             {remarks?.get(r.session.id) && <p className="mt-1 text-xs text-neutral-500">“{remarks.get(r.session.id)}”</p>}
           </Card>
         ))}

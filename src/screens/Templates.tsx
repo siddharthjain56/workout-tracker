@@ -25,7 +25,7 @@ export default function Templates() {
 
   return (
     <>
-      <Header title="Templates" />
+      <Header title="Workouts" />
       <div className="mb-4 grid grid-cols-3 gap-2">
         {ROTATION.map((id) => {
           const tt = templates.find((x) => x.id === id)

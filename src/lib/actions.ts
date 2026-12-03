@@ -1,4 +1,5 @@
-import { db, remove, save, uid, SYNCED_TABLES, type DayType, type Session, type SetEntry, type Base } from './db'
+import { db, remove, save, uid, SYNCED_TABLES, type DayType, type Drop, type Session, type SetEntry, type Base } from './db'
+import { roundPlate } from './format'
 import { seed } from './seed'
 import { resetCursor, syncNow } from './sync'
 
@@ -52,6 +53,41 @@ export async function addSet(sessionId: string, exerciseId: string, prev?: SetEn
 export async function updateSet(id: string, patch: Partial<Pick<SetEntry, 'reps' | 'weightKg'>>) {
   const s = await db.sets.get(id)
   if (s) await save(db.sets, { ...s, ...patch })
+}
+
+/**
+ * Add a drop to the last set of this exercise (adds a set first if there is none).
+ * Pre-fills from last session's matching drop, otherwise ~80% of the previous weight.
+ */
+export async function addDrop(sessionId: string, exerciseId: string, prevSets?: SetEntry[]) {
+  const sets = (await db.sets.where('[sessionId+exerciseId]').equals([sessionId, exerciseId]).toArray())
+    .filter((s) => !s.deleted)
+    .sort((a, b) => a.setNumber - b.setNumber)
+  let last = sets.at(-1)
+  if (!last) {
+    await addSet(sessionId, exerciseId, prevSets?.[0])
+    return
+  }
+  const drops = last.drops ?? []
+  const prevDrop = prevSets?.find((p) => p.setNumber === last!.setNumber)?.drops?.[drops.length]
+  const fromKg = drops.at(-1)?.weightKg ?? last.weightKg
+  const drop: Drop = {
+    id: uid(),
+    reps: prevDrop?.reps ?? null,
+    weightKg: prevDrop?.weightKg ?? (fromKg != null ? roundPlate(fromKg * 0.8) : null),
+  }
+  last = (await db.sets.get(last.id))!
+  await save(db.sets, { ...last, drops: [...(last.drops ?? []), drop] })
+}
+
+export async function updateDrop(setId: string, dropId: string, patch: Partial<Pick<Drop, 'reps' | 'weightKg'>>) {
+  const s = await db.sets.get(setId)
+  if (s) await save(db.sets, { ...s, drops: (s.drops ?? []).map((d) => (d.id === dropId ? { ...d, ...patch } : d)) })
+}
+
+export async function deleteDrop(setId: string, dropId: string) {
+  const s = await db.sets.get(setId)
+  if (s) await save(db.sets, { ...s, drops: (s.drops ?? []).filter((d) => d.id !== dropId) })
 }
 
 export async function deleteSet(id: string) {

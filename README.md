@@ -12,7 +12,9 @@ A personal push / pull / legs logger. It's an installable web app (PWA) that run
 - **Session logger:** add as many sets as you like (reps + kg). Your last session's numbers are shown beside each set, and new sets pre-fill from them. There's a remark per exercise and per session, with 🎤 voice dictation.
 - **Calendar:** colour-coded month view. Tap a day to set Push A/B, Pull A/B, Legs A/B, Rest or Auto. A rest day shifts later workouts forward.
 - **History:** past sessions, plus top-weight and volume charts per exercise.
-- **Templates:** add, remove or reorder exercises in each of the six days.
+- **Drop sets:** in the session logger, tap **↘ Drop set** to add drops under your last set; they count toward volume and show in history.
+- **Workouts:** add, remove or reorder exercises in each of the six days.
+- **PRs:** bench, deadlift and squat out of the box, plus any PR type you add: weight × reps, max reps, time (lower or higher is better), distance, or any number with your own unit.
 - **Settings:** cloud sync sign-in, rotation start date, Sunday rest, JSON export/import, reset.
 
 ## Run locally

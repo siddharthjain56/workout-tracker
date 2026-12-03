@@ -1,5 +1,5 @@
 import { format } from 'date-fns'
-import { db, type Exercise, type Template, type WorkoutType } from './db'
+import { db, type PRType, type Exercise, type Template, type WorkoutType } from './db'
 
 // Deterministic ids so two devices seeding independently don't create duplicates when they sync.
 const EX: Record<string, string> = {
@@ -52,6 +52,16 @@ export async function seed() {
   if (!(await db.settings.get('main'))) {
     await db.settings.add({ id: 'main', rotationStart: format(new Date(), 'yyyy-MM-dd'), sundayRest: true, updatedAt: 0, dirty: 1 })
   }
+  // Default PR types. Same ids as the first PR version, so PRs already recorded keep working.
+  const defaultPRTypes: PRType[] = [
+    { id: 'bench', name: 'Bench press', kind: 'weight', exerciseId: 'flat-bench-press', order: 0, updatedAt: 0, dirty: 0 },
+    { id: 'deadlift', name: 'Deadlift', kind: 'weight', exerciseId: 'deadlift', order: 1, updatedAt: 0, dirty: 0 },
+    { id: 'squat', name: 'Squat', kind: 'weight', exerciseId: 'barbell-squat', order: 2, updatedAt: 0, dirty: 0 },
+  ]
+  const havePT = new Set((await db.prTypes.bulkGet(defaultPRTypes.map((p) => p.id))).filter(Boolean).map((p) => p!.id))
+  const newPT = defaultPRTypes.filter((p) => !havePT.has(p.id))
+  if (newPT.length) await db.prTypes.bulkAdd(newPT)
+
   await db.transaction('rw', db.exercises, db.templates, async () => {
     const exIds = Object.keys(EX)
     const haveEx = new Set((await db.exercises.bulkGet(exIds)).filter(Boolean).map((e) => e!.id))

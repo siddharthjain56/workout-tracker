@@ -44,6 +44,14 @@ export interface SetEntry extends Base {
   setNumber: number
   reps: number | null
   weightKg: number | null
+  /** Drop-set continuation of this set, done straight after it at lower weight. */
+  drops?: Drop[]
+}
+
+export interface Drop {
+  id: string
+  reps: number | null
+  weightKg: number | null
 }
 
 /** id = `${sessionId}:${exerciseId}` */
@@ -53,13 +61,25 @@ export interface ExerciseRemark extends Base {
   text: string
 }
 
-export type Lift = 'bench' | 'deadlift' | 'squat'
+/** How a PR type is measured. */
+export type PRKind = 'weight' | 'reps' | 'time' | 'distance' | 'number'
+
+/** A thing you track PRs for: Bench, Pull-ups, 5k run, Plank… */
+export interface PRType extends Base {
+  name: string
+  kind: PRKind
+  unit?: string // label for kind 'number', e.g. "cal"
+  lowerIsBetter?: boolean // e.g. a run time
+  exerciseId?: string // weight PRs: suggest new bests from logged sets of this exercise
+  order: number
+}
 
 /** A personal record entered by hand (or saved from a logged set). */
 export interface PR extends Base {
-  lift: Lift
-  weightKg: number
-  reps: number
+  lift: string // PRType id
+  weightKg?: number // kind 'weight'
+  reps?: number // kind 'weight': reps at that weight
+  value?: number // other kinds: reps, time (seconds), distance (km) or number
   date: string // yyyy-MM-dd
   note?: string
 }
@@ -75,7 +95,7 @@ export interface Meta {
   value: unknown
 }
 
-export const SYNCED_TABLES = ['exercises', 'templates', 'dayPlans', 'sessions', 'sets', 'remarks', 'settings', 'prs'] as const
+export const SYNCED_TABLES = ['exercises', 'templates', 'dayPlans', 'sessions', 'sets', 'remarks', 'settings', 'prs', 'prTypes'] as const
 export type SyncedTable = (typeof SYNCED_TABLES)[number]
 
 class WorkoutDB extends Dexie {
@@ -87,6 +107,7 @@ class WorkoutDB extends Dexie {
   remarks!: Table<ExerciseRemark, string>
   settings!: Table<Settings, string>
   prs!: Table<PR, string>
+  prTypes!: Table<PRType, string>
   meta!: Table<Meta, string>
 
   constructor() {
@@ -104,6 +125,10 @@ class WorkoutDB extends Dexie {
     // v2: personal records
     this.version(2).stores({
       prs: 'id, lift, date, dirty',
+    })
+    // v3: custom PR types
+    this.version(3).stores({
+      prTypes: 'id, order, dirty',
     })
   }
 }
