@@ -53,6 +53,17 @@ export interface ExerciseRemark extends Base {
   text: string
 }
 
+export type Lift = 'bench' | 'deadlift' | 'squat'
+
+/** A personal record entered by hand (or saved from a logged set). */
+export interface PR extends Base {
+  lift: Lift
+  weightKg: number
+  reps: number
+  date: string // yyyy-MM-dd
+  note?: string
+}
+
 /** Single synced record, id = 'main'. */
 export interface Settings extends Base {
   rotationStart: string // yyyy-MM-dd: first day of the Push A → Legs B rotation
@@ -64,7 +75,7 @@ export interface Meta {
   value: unknown
 }
 
-export const SYNCED_TABLES = ['exercises', 'templates', 'dayPlans', 'sessions', 'sets', 'remarks', 'settings'] as const
+export const SYNCED_TABLES = ['exercises', 'templates', 'dayPlans', 'sessions', 'sets', 'remarks', 'settings', 'prs'] as const
 export type SyncedTable = (typeof SYNCED_TABLES)[number]
 
 class WorkoutDB extends Dexie {
@@ -75,6 +86,7 @@ class WorkoutDB extends Dexie {
   sets!: Table<SetEntry, string>
   remarks!: Table<ExerciseRemark, string>
   settings!: Table<Settings, string>
+  prs!: Table<PR, string>
   meta!: Table<Meta, string>
 
   constructor() {
@@ -88,6 +100,10 @@ class WorkoutDB extends Dexie {
       remarks: 'id, sessionId, dirty',
       settings: 'id, dirty',
       meta: 'key',
+    })
+    // v2: personal records
+    this.version(2).stores({
+      prs: 'id, lift, date, dirty',
     })
   }
 }

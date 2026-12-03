@@ -6,12 +6,14 @@ import History from './screens/History'
 import ExerciseProgress from './screens/ExerciseProgress'
 import Templates from './screens/Templates'
 import SettingsScreen from './screens/Settings'
+import PRs from './screens/PRs'
 
 const TABS = [
   { path: '', label: 'Today', icon: 'M3 12l9-9 9 9M5 10v10h14V10' },
   { path: 'calendar', label: 'Calendar', icon: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4' },
   { path: 'history', label: 'History', icon: 'M4 19V9M10 19V5M16 19v-7M22 19H2' },
   { path: 'templates', label: 'Templates', icon: 'M5 6h14M5 12h14M5 18h9' },
+  { path: 'prs', label: 'PRs', icon: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3' },
   { path: 'settings', label: 'Settings', icon: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z' },
 ]
 
@@ -25,6 +27,7 @@ export default function App() {
     case 'history': screen = a ? <ExerciseProgress exerciseId={a} /> : <History />; break
     case 'templates': screen = <Templates />; break
     case 'settings': screen = <SettingsScreen />; break
+    case 'prs': screen = <PRs />; break
     default: screen = <Today />
   }
   const active = page === 'session' ? '' : page ?? ''
